@@ -4,7 +4,7 @@
 #include "Models.h"
 
 // Forward declaration from Models.cpp
-double calculatePrice(std::string device, std::string priority, std::string quality);
+double calculatePrice(string device, string priority, string quality);
 
 class OrderQueue {
 private:
