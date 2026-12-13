@@ -6,13 +6,13 @@
 
 using namespace std;
 
-// Throws away the rest of the current input line
 static void discardLine() {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 
-// Reads an order ID. Returns 0 if the user wants to go back.
-// The final newline is left in the buffer because main() removes it.
+// Ask for an order ID (0 means go back).
+// Keep asking until the user types a whole number.
+// The Enter key is left behind because main() clears it.
 static int readOrderID() {
     int id = 0;
     while (true) {
@@ -29,7 +29,7 @@ static int readOrderID() {
     }
 }
 
-// Asks a yes/no question and only accepts y or n
+// Ask if the customer got the order. Only y or n is accepted.
 static bool confirmReceived() {
     string answer;
     while (true) {
@@ -49,7 +49,7 @@ static bool confirmReceived() {
 TransactionManager::TransactionManager()
     : head(nullptr), tail(nullptr), nextTransactionID(5001), count(0) {}
 
-// Frees every node in the list
+// Delete every node to free the memory
 TransactionManager::~TransactionManager() {
     while (head != nullptr) {
         TransactionNode* temp = head;
@@ -66,16 +66,17 @@ int TransactionManager::getCount() const {
     return count;
 }
 
-// Inserts at the end so the list stays sorted by transaction ID
+// Add the new transaction at the end of the list,
+// so the IDs stay in order (smallest to biggest)
 int TransactionManager::addTransaction(const Order& order) {
     TransactionNode* node = new TransactionNode();
     node->data.transactionID = nextTransactionID++;
     node->data.order = order;
     node->next = nullptr;
 
-    if (head == nullptr) {
+    if (head == nullptr) {      // list is empty
         head = tail = node;
-    } else {
+    } else {                    // link it after the last node
         tail->next = node;
         tail = node;
     }
@@ -90,6 +91,7 @@ void TransactionManager::finalizeOrder(OrderQueue& queue) {
         cout << "[!] There are no pending orders to finalize." << endl;
         return;
     }
+    // Show the orders so the user can choose one
     queue.displayAllOrders();
 
     int id = readOrderID();
@@ -97,6 +99,7 @@ void TransactionManager::finalizeOrder(OrderQueue& queue) {
         return;
     }
 
+    // Check that the order exists and is still pending
     OrderNode* target = queue.findOrderByID(id);
     if (target == nullptr) {
         cout << "[!] Order ID " << id << " not found." << endl;
@@ -107,13 +110,14 @@ void TransactionManager::finalizeOrder(OrderQueue& queue) {
         return;
     }
 
+    // Show the order and ask the user to confirm
     queue.displaySingleOrder(target->data);
     if (!confirmReceived()) {
         cout << "Order #" << id << " is still pending." << endl;
         return;
     }
 
-    // Take the order out of the queue, then record it as completed
+    // Remove the order from the queue and save it as completed
     Order completed;
     if (!queue.removeOrderNode(id, completed)) {
         cout << "[!] Could not finalize order #" << id << "." << endl;
@@ -122,6 +126,7 @@ void TransactionManager::finalizeOrder(OrderQueue& queue) {
     completed.status = "Completed";
     int transactionID = addTransaction(completed);
 
+    // Show the result
     cout << "\n[+] Order #" << id << " completed." << endl;
     cout << "    Transaction ID: " << transactionID << endl;
     cout << "    Device        : " << completed.deviceType << endl;
